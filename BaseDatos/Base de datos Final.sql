@@ -1,0 +1,35 @@
+USE BD_Expreso_Internacional;
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX IX_BOLETO_ASIENTO_VIAJE_ACTIVO
+ON BOLETO(id_viaje, id_asiento)
+WHERE estado <> 'ANULADO' AND estado <> 'LIBERADO';
+GO
+
+CREATE NONCLUSTERED INDEX IX_BOLETO_VIAJE ON BOLETO(id_viaje);
+CREATE NONCLUSTERED INDEX IX_BOLETO_ASIENTO ON BOLETO(id_asiento);
+CREATE NONCLUSTERED INDEX IX_ENCOMIENDA_ESTADO_FECHA ON ENCOMIENDA(estado, fecha_registro) INCLUDE (costo_envio);
+GO
+
+DBCC DROPCLEANBUFFERS;
+SET STATISTICS TIME ON;
+SET STATISTICS IO ON;
+GO
+
+SELECT a.id_asiento, a.numero_asiento, a.tipo,
+       CASE WHEN b.id_boleto IS NULL THEN 'DISPONIBLE' ELSE b.estado END AS estado_asiento
+FROM ASIENTO a
+LEFT JOIN BOLETO b ON a.id_asiento = b.id_asiento
+    AND b.id_viaje = 250
+    AND b.estado IN ('VENDIDO', 'RESERVADO')
+WHERE a.id_vehiculo = 1;
+
+SELECT COUNT(*) AS total_encomiendas, SUM(costo_envio) AS recaudacion_fletes
+FROM ENCOMIENDA
+WHERE estado = 'EN_TRANSITO'
+  AND fecha_registro BETWEEN '2026-03-01' AND '2026-09-30';
+GO
+
+SET STATISTICS TIME OFF;
+SET STATISTICS IO OFF;
+GO
